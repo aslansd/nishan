@@ -1,0 +1,82 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nishan"
+version = "0.1.0"
+description = "Air-gapped biomedical, neuroimaging, microscopy, and EEG triage workstation powered by local Gemma models"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [
+    { name = "Aslan Satary Dizaji", email = "aslansatary@gmail.com" },
+]
+keywords = [
+    "gemma",
+    "medgemma",
+    "embeddinggemma",
+    "functiongemma",
+    "vaultgemma",
+    "neuroimaging",
+    "microscopy",
+    "eeg",
+    "air-gapped",
+    "differential-privacy",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "daftar>=1.3.1",
+    "numpy>=1.26",
+    "pillow>=10.4",
+    "pydantic>=2.7",
+    "rich>=13.7",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+neuro = ["nibabel>=5.2", "pydicom>=2.4"]
+microscopy = ["tifffile>=2024.7"]
+eeg = ["mne>=1.7", "matplotlib>=3.9"]
+search = ["lancedb>=0.15", "pyarrow>=17.0"]
+embed = [
+    "huggingface-hub>=0.25",
+    "sentence-transformers[image]>=6.1.0",
+    "torch>=2.4",
+    "transformers>=4.57",
+]
+triage = ["ollama>=0.4.7"]
+api = ["fastapi>=0.115", "uvicorn>=0.32"]
+all = ["nishan[neuro,microscopy,eeg,search,embed,triage,api]"]
+dev = ["httpx>=0.27", "pytest>=8.2", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/aslansd/nishan"
+Repository = "https://github.com/aslansd/nishan"
+Issues = "https://github.com/aslansd/nishan/issues"
+
+[project.scripts]
+nishan = "nishan.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nishan"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/nishan",
+    "tests",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]

@@ -1,0 +1,31 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - airgap_net
+
+  nishan:
+    build: .
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+    volumes:
+      - ./nishan_workspace:/workspace
+      - ./models:/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - airgap_net
+
+networks:
+  airgap_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  ollama_models:

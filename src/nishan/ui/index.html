@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>nishan — Air-Gapped Biomedical &amp; Microscopy Workstation</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182134;
+      --border: #26324a;
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 13px; line-height: 1.45;
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+      gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.04em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 9px; border-radius: 999px; font-size: 11px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill.ok { border-color: #166534; color: var(--green); background: rgba(52,211,153,0.1); }
+    .pill.warn { border-color: #92400e; color: var(--amber); background: rgba(251,191,36,0.1); }
+    .banner {
+      background: rgba(251,191,36,0.08); border-bottom: 1px solid #523b10;
+      color: #fde68a; font-size: 11.5px; padding: 5px 16px; text-align: center;
+    }
+    main {
+      flex: 1; display: grid; grid-template-columns: 380px 1fr 340px;
+      gap: 1px; background: var(--border); overflow: hidden;
+    }
+    .pane {
+      background: var(--bg); display: flex; flex-direction: column;
+      overflow: hidden; min-width: 0;
+    }
+    .pane-head {
+      padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+    }
+    .scroll { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    }
+    .card h3 { margin: 0 0 8px 0; font-size: 13px; color: var(--text); }
+    .case-item {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--panel-2); cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; margin-bottom: 6px;
+    }
+    .case-item:hover { border-color: var(--accent); }
+    .case-item.active { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+    .viewer-box {
+      background: #000; border: 1px solid var(--border); border-radius: 6px;
+      aspect-ratio: 1 / 1; width: 100%; display: flex; align-items: center;
+      justify-content: center; overflow: hidden; position: relative;
+    }
+    .viewer-box img { width: 100%; height: 100%; object-fit: contain; }
+    .scrubber { width: 100%; margin: 8px 0; accent-color: var(--accent); }
+    .thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .thumbs img {
+      width: 50px; height: 50px; object-fit: cover; border-radius: 4px;
+      border: 2px solid transparent; cursor: pointer; background: #000;
+    }
+    .thumbs img.active { border-color: var(--accent); }
+    input, select, button {
+      font-family: inherit; font-size: 12.5px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      padding: 7px 10px;
+    }
+    input, select { width: 100%; }
+    button {
+      cursor: pointer; font-weight: 600; background: #0284c7; border-color: #0369a1;
+      color: #fff; white-space: nowrap;
+    }
+    button:hover { background: #0369a1; }
+    button.secondary { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+    button.secondary:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .chip {
+      display: inline-block; padding: 2px 7px; border-radius: 4px;
+      background: rgba(56,189,248,0.16); color: var(--accent);
+      font-family: var(--mono); font-size: 11px; cursor: pointer;
+      border: 1px solid rgba(56,189,248,0.35); margin: 2px 4px 2px 0;
+    }
+    .chip:hover { background: rgba(56,189,248,0.28); }
+    .finding {
+      border-left: 3px solid var(--accent); padding: 8px 10px;
+      background: var(--panel-2); border-radius: 0 6px 6px 0; margin-bottom: 8px;
+    }
+    .hit {
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px;
+      background: var(--panel-2); margin-bottom: 6px; cursor: pointer;
+    }
+    .hit:hover { border-color: var(--accent); }
+    .mono { font-family: var(--mono); font-size: 11.5px; }
+    .muted { color: var(--muted); }
+    pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-family: var(--mono); font-size: 11px; background: #080c14;
+      padding: 8px; border-radius: 6px; border: 1px solid var(--border);
+      max-height: 240px; overflow-y: auto;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 4px 10px; font-size: 11.5px; }
+    .tab.active { background: #0284c7; border-color: #0369a1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>nishan</h1>
+      <span class="pill ok" id="airgap-pill">AIR-GAP 127.0.0.1</span>
+      <span class="pill" id="model-pills">loading models...</span>
+    </div>
+    <div class="row">
+      <span class="pill" id="stats-pill">0 cases | 0 vectors</span>
+      <button class="secondary" onclick="refreshAll()">Refresh</button>
+    </div>
+  </header>
+  <div class="banner" id="disclaimer-bar">
+    Research triage, labeling, and QA workstation only. Not a medical device and not for clinical diagnosis or treatment decisions.
+  </div>
+
+  <main>
+    <!-- LEFT PANE: Case Browser + 896x896 Visual Unit Viewer -->
+    <section class="pane">
+      <div class="pane-head">
+        <span>Cases &amp; Visual Viewer</span>
+        <select id="modality-filter" style="width:auto;padding:3px 6px;" onchange="renderCaseList()">
+          <option value="">All Modalities</option>
+          <option value="neuro_3d">neuro_3d</option>
+          <option value="microscopy">microscopy</option>
+          <option value="eeg_multimodal">eeg_multimodal</option>
+        </select>
+      </div>
+      <div class="scroll">
+        <div class="card">
+          <h3>Ingested Cases</h3>
+          <div id="case-list" class="muted">Loading workspace...</div>
+        </div>
+        <div class="card" id="viewer-card" style="display:none;">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <h3 id="unit-title" style="margin:0;">Visual Unit</h3>
+            <button class="secondary" style="padding:4px 8px;font-size:11px;" onclick="searchSimilarCurrentUnit()">Find Similar</button>
+          </div>
+          <div class="viewer-box">
+            <img id="unit-img" alt="Selected visual unit" />
+          </div>
+          <input type="range" id="unit-slider" class="scrubber" min="0" max="0" value="0" oninput="selectUnitIndex(Number(this.value))" />
+          <div class="thumbs" id="unit-thumbs"></div>
+          <div id="unit-meta" class="mono muted" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER PANE: FunctionGemma Bar + MedGemma 1.5 Triage + Longitudinal Diff -->
+    <section class="pane">
+      <div class="pane-head">
+        <span>MedGemma 1.5 Triage &amp; FunctionGemma Router</span>
+        <div class="tabs">
+          <button class="secondary tab active" id="tab-triage" onclick="switchCenterTab('triage')">Triage</button>
+          <button class="secondary tab" id="tab-compare" onclick="switchCenterTab('compare')">Longitudinal</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <div class="card">
+          <h3>FunctionGemma Command Bar (Local Tool Dispatch)</h3>
+          <div class="row">
+            <input id="ask-input" placeholder="e.g. Compare prior phantom-t0 against follow-up phantom-t1" />
+            <button id="ask-btn" onclick="runAsk()">Ask</button>
+          </div>
+          <div id="ask-output" style="margin-top:8px;"></div>
+        </div>
+
+        <div id="panel-triage" class="card">
+          <h3>Structured Case Triage (MedGemma 1.5)</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <input id="triage-focus" placeholder="Optional focus query (uses EmbeddingGemma 2 retrieval)" />
+            <input id="triage-slices" type="number" min="1" max="16" value="6" style="width:72px;" title="Max visual units" />
+            <button id="triage-btn" onclick="runTriage()">Run Triage</button>
+          </div>
+          <div id="triage-output" class="muted">Select a case on the left to view saved reports or run triage.</div>
+        </div>
+
+        <div id="panel-compare" class="card" style="display:none;">
+          <h3>Longitudinal Comparison (Prior vs. Current)</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="prior-select"></select>
+            <select id="current-select"></select>
+            <button id="compare-btn" onclick="runCompare()">Compare</button>
+          </div>
+          <div id="compare-output" class="muted">Choose a baseline and follow-up case to compare paired visual units.</div>
+        </div>
+
+        <div class="card">
+          <h3>De-Identified Text Artifacts &amp; Acquisition Notes</h3>
+          <div id="case-texts" class="muted">Select a case to inspect scrubbed metadata and notes.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: EmbeddingGemma 2 Search + daftar Provenance -->
+    <section class="pane">
+      <div class="pane-head">
+        <span>Search &amp; daftar Provenance</span>
+      </div>
+      <div class="scroll">
+        <div class="card">
+          <h3>Cross-Modal Search (EmbeddingGemma 2)</h3>
+          <div class="row" style="margin-bottom:6px;">
+            <input id="search-query" placeholder="Search slices, tiles, EEG, or SOPs..." />
+            <button id="search-btn" onclick="runTextSearch()">Search</button>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="search-kind">
+              <option value="">All kinds</option>
+              <option value="visual_unit">visual_unit</option>
+              <option value="text_artifact">text_artifact</option>
+            </select>
+            <select id="search-modality">
+              <option value="">All modalities</option>
+              <option value="neuro_3d">neuro_3d</option>
+              <option value="microscopy">microscopy</option>
+              <option value="eeg_multimodal">eeg_multimodal</option>
+              <option value="protocol">protocol</option>
+            </select>
+          </div>
+          <div id="search-results" class="muted">No search executed yet.</div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <h3 style="margin:0;">daftar Provenance Ledger</h3>
+            <button class="secondary" style="padding:3px 8px;font-size:11px;" onclick="loadProvenance()">Reload</button>
+          </div>
+          <div id="provenance-list" class="muted">Loading provenance...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allCases = [];
+    let activeCase = null; // { bundle, triage_reports, longitudinal_reports }
+    let activeUnitIdx = 0;
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    async function loadHealth() {
+      const h = await api("/api/health");
+      document.getElementById("disclaimer-bar").textContent = h.disclaimer;
+      document.getElementById("stats-pill").textContent = `${h.n_cases} cases | ${h.n_vectors} vectors`;
+      document.getElementById("model-pills").textContent =
+        `embed=${h.models.embedder} (${h.models.embed_dim}d) | vlm=${h.models.vlm} | router=${h.models.router}`;
+    }
+
+    async function loadCases() {
+      const data = await api("/api/cases");
+      allCases = data.cases;
+      renderCaseList();
+      populateCompareSelectors();
+      if (!activeCase && allCases.length > 0) {
+        await selectCase(allCases[0].case_id);
+      }
+    }
+
+    function renderCaseList() {
+      const filter = document.getElementById("modality-filter").value;
+      const filtered = filter ? allCases.filter(c => c.modality === filter) : allCases;
+      const el = document.getElementById("case-list");
+      if (!filtered.length) {
+        el.innerHTML = `<div class="muted">No cases found. Run <code>nishan ingest</code> first.</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(c => {
+        const isActive = activeCase && activeCase.bundle.case_id === c.case_id;
+        return `
+          <div class="case-item ${isActive ? "active" : ""}" onclick="selectCase('${escapeHtml(c.case_id)}')">
+            <div>
+              <div style="font-weight:600;">${escapeHtml(c.case_id)}</div>
+              <div class="mono muted">${escapeHtml(c.modality)} · ${c.n_units} units · ${c.n_triage_reports} reports</div>
+            </div>
+            <span class="pill ok">PHI OK</span>
+          </div>`;
+      }).join("");
+    }
+
+    function populateCompareSelectors() {
+      const opts = allCases.map(c => `<option value="${escapeHtml(c.case_id)}">${escapeHtml(c.case_id)} (${escapeHtml(c.modality)})</option>`).join("");
+      document.getElementById("prior-select").innerHTML = opts;
+      document.getElementById("current-select").innerHTML = opts;
+      if (allCases.length >= 2) {
+        document.getElementById("current-select").selectedIndex = 1;
+      }
+    }
+
+    async function selectCase(caseId, targetUnitId = null) {
+      activeCase = await api(`/api/cases/${encodeURIComponent(caseId)}`);
+      renderCaseList();
+      const units = activeCase.bundle.units || [];
+      const card = document.getElementById("viewer-card");
+      if (units.length > 0) {
+        card.style.display = "block";
+        const slider = document.getElementById("unit-slider");
+        slider.max = String(units.length - 1);
+        let idx = 0;
+        if (targetUnitId) {
+          const found = units.findIndex(u => u.unit_id === targetUnitId);
+          if (found >= 0) idx = found;
+        }
+        renderThumbs();
+        selectUnitIndex(idx);
+      } else {
+        card.style.display = "none";
+      }
+      renderCaseTexts();
+      renderTriageReports();
+    }
+
+    function unitImageUrl(caseId, imagePath) {
+      const fname = imagePath.split("/").pop();
+      return `/api/cases/${encodeURIComponent(caseId)}/units/${encodeURIComponent(fname)}`;
+    }
+
+    function renderThumbs() {
+      const b = activeCase.bundle;
+      document.getElementById("unit-thumbs").innerHTML = b.units.map((u, idx) =>
+        `<img src="${unitImageUrl(b.case_id, u.image_path)}" data-idx="${idx}" title="${escapeHtml(u.unit_id)}" onclick="selectUnitIndex(${idx})" />`
+      ).join("");
+    }
+
+    function selectUnitIndex(idx) {
+      const b = activeCase.bundle;
+      if (!b.units[idx]) return;
+      activeUnitIdx = idx;
+      const u = b.units[idx];
+      document.getElementById("unit-slider").value = String(idx);
+      document.getElementById("unit-title").textContent = `${u.unit_id} (${idx + 1}/${b.units.length})`;
+      document.getElementById("unit-img").src = unitImageUrl(b.case_id, u.image_path);
+      document.getElementById("unit-meta").innerHTML =
+        `<div>${escapeHtml(u.caption)}</div><div>window: ${escapeHtml(u.window_spec)} | coords: ${escapeHtml(JSON.stringify(u.coords))}</div>`;
+      document.querySelectorAll("#unit-thumbs img").forEach((img, i) => {
+        img.classList.toggle("active", i === idx);
+      });
+    }
+
+    function jumpToUnit(unitId) {
+      if (!activeCase) return;
+      const idx = activeCase.bundle.units.findIndex(u => u.unit_id === unitId);
+      if (idx >= 0) selectUnitIndex(idx);
+    }
+
+    function renderCaseTexts() {
+      const texts = activeCase.bundle.texts || [];
+      const el = document.getElementById("case-texts");
+      if (!texts.length) {
+        el.innerHTML = `<div class="muted">No text artifacts stored.</div>`;
+        return;
+      }
+      el.innerHTML = texts.map(t => `
+        <div style="margin-bottom:8px;">
+          <div style="font-weight:600;">${escapeHtml(t.title)} <span class="pill">${escapeHtml(t.source_kind)}</span></div>
+          <pre style="margin-top:4px;">${escapeHtml(t.text)}</pre>
+        </div>
+      `).join("");
+    }
+
+    function renderSingleReport(rep) {
+      const statusPill = rep.status === "abstained"
+        ? `<span class="pill warn">ABSTAINED</span>`
+        : `<span class="pill ok">COMPLETED</span>`;
+      const findingsHtml = (rep.findings || []).map(f => `
+        <div class="finding">
+          <div class="row" style="justify-content:space-between;">
+            <strong>${escapeHtml(f.label)}</strong>
+            <span class="pill">${escapeHtml(f.confidence)}</span>
+          </div>
+          <div style="margin:4px 0;">${escapeHtml(f.observation)}</div>
+          <div>${(f.unit_ids || []).map(uid => `<span class="chip" onclick="jumpToUnit('${escapeHtml(uid)}')">${escapeHtml(uid)}</span>`).join("")}</div>
+        </div>
+      `).join("") || `<div class="muted">No structured findings listed.</div>`;
+
+      const unassessable = (rep.unassessable_aspects || []).map(a => `<li>${escapeHtml(a)}</li>`).join("");
+      return `
+        <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <div>${statusPill} <span class="pill">${escapeHtml(rep.model_id)}</span></div>
+            <span class="mono muted">daftar: ${escapeHtml(rep.daftar_run_id || "n/a")}</span>
+          </div>
+          <p style="margin:6px 0 10px 0;">${escapeHtml(rep.summary)}</p>
+          ${findingsHtml}
+          ${unassessable ? `<div class="muted" style="margin-top:8px;"><strong>Unassessable aspects:</strong><ul style="margin:4px 0 0 16px;padding:0;">${unassessable}</ul></div>` : ""}
+        </div>`;
+    }
+
+    function renderTriageReports() {
+      const reps = activeCase.triage_reports || [];
+      const el = document.getElementById("triage-output");
+      if (!reps.length) {
+        el.innerHTML = `<div class="muted">No triage report yet for <strong>${escapeHtml(activeCase.bundle.case_id)}</strong>. Click "Run Triage" above.</div>`;
+        return;
+      }
+      el.innerHTML = renderSingleReport(reps[0]);
+    }
+
+    async function runTriage() {
+      if (!activeCase) return;
+      const btn = document.getElementById("triage-btn");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const rep = await api("/api/triage", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            case_id: activeCase.bundle.case_id,
+            focus_query: document.getElementById("triage-focus").value.trim() || null,
+            max_slices: Number(document.getElementById("triage-slices").value) || 6,
+          }),
+        });
+        document.getElementById("triage-output").innerHTML = renderSingleReport(rep);
+        await loadCases();
+        await loadProvenance();
+      } catch (err) {
+        document.getElementById("triage-output").innerHTML = `<div style="color:var(--red);">${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Triage";
+      }
+    }
+
+    async function runCompare() {
+      const btn = document.getElementById("compare-btn");
+      btn.disabled = true;
+      btn.textContent = "Comparing...";
+      try {
+        const rep = await api("/api/compare", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            prior_case_id: document.getElementById("prior-select").value,
+            current_case_id: document.getElementById("current-select").value,
+            max_pairs: 4,
+          }),
+        });
+        document.getElementById("compare-output").innerHTML = `
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span class="pill warn">${escapeHtml(rep.overall_change).toUpperCase()}</span>
+            <span class="mono muted">${escapeHtml(rep.model_id)} | daftar: ${escapeHtml(rep.daftar_run_id || "n/a")}</span>
+          </div>
+          <p>${escapeHtml(rep.rationale)}</p>
+          <pre>${escapeHtml(JSON.stringify(rep.compared_unit_pairs, null, 2))}</pre>`;
+        await loadProvenance();
+      } catch (err) {
+        document.getElementById("compare-output").innerHTML = `<div style="color:var(--red);">${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Compare";
+      }
+    }
+
+    async function runAsk() {
+      const q = document.getElementById("ask-input").value.trim();
+      if (!q) return;
+      const btn = document.getElementById("ask-btn");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/ask", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ request: q }),
+        });
+        document.getElementById("ask-output").innerHTML = `
+          <div class="mono muted" style="margin-bottom:4px;">${escapeHtml(res.router_model)} -> <strong>${escapeHtml(res.tool_name)}</strong>(${escapeHtml(JSON.stringify(res.arguments))}) | daftar: ${escapeHtml(res.daftar_run_id || "n/a")}</div>
+          <pre>${escapeHtml(JSON.stringify(res.output, null, 2))}</pre>`;
+        await loadProvenance();
+      } catch (err) {
+        document.getElementById("ask-output").innerHTML = `<div style="color:var(--red);">${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderSearchHits(hits) {
+      const el = document.getElementById("search-results");
+      if (!hits.length) {
+        el.innerHTML = `<div class="muted">No matching items.</div>`;
+        return;
+      }
+      el.innerHTML = hits.map(h => `
+        <div class="hit" onclick="selectCase('${escapeHtml(h.case_id)}', '${h.item_kind === "visual_unit" ? escapeHtml(h.item_id) : ""}')">
+          <div class="row" style="justify-content:space-between;">
+            <strong class="mono">${escapeHtml(h.item_id)}</strong>
+            <span class="pill ok">${Number(h.score).toFixed(4)}</span>
+          </div>
+          <div class="mono muted">${escapeHtml(h.case_id)} · ${escapeHtml(h.modality)} · ${escapeHtml(h.item_kind)}</div>
+          <div style="margin-top:4px;font-size:12px;">${escapeHtml((h.text || h.image_path).slice(0, 120))}</div>
+        </div>
+      `).join("");
+    }
+
+    async function runTextSearch() {
+      const q = document.getElementById("search-query").value.trim();
+      if (!q) return;
+      const data = await api("/api/search", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          query: q,
+          item_kind: document.getElementById("search-kind").value || null,
+          modality: document.getElementById("search-modality").value || null,
+          limit: 6,
+        }),
+      });
+      renderSearchHits(data.hits);
+    }
+
+    async function searchSimilarCurrentUnit() {
+      if (!activeCase || !activeCase.bundle.units[activeUnitIdx]) return;
+      const u = activeCase.bundle.units[activeUnitIdx];
+      const data = await api("/api/search", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          case_id: activeCase.bundle.case_id,
+          unit_id: u.unit_id,
+          item_kind: "visual_unit",
+          limit: 6,
+        }),
+      });
+      renderSearchHits(data.hits);
+    }
+
+    async function loadProvenance() {
+      const data = await api("/api/provenance?limit=20");
+      const el = document.getElementById("provenance-list");
+      if (!data.runs.length) {
+        el.innerHTML = `<div class="muted">No local .daftar manifests discovered yet.</div>`;
+        return;
+      }
+      el.innerHTML = data.runs.map(r => `
+        <div style="border-bottom:1px solid var(--border);padding:6px 0;">
+          <div class="row" style="justify-content:space-between;">
+            <span class="mono" style="color:var(--accent);">${escapeHtml(r.run_id)}</span>
+            <span class="pill">${escapeHtml(r.status)}</span>
+          </div>
+          <div class="mono">${escapeHtml(r.label)}</div>
+        </div>
+      `).join("");
+    }
+
+    function switchCenterTab(tab) {
+      document.getElementById("panel-triage").style.display = tab === "triage" ? "block" : "none";
+      document.getElementById("panel-compare").style.display = tab === "compare" ? "block" : "none";
+      document.getElementById("tab-triage").classList.toggle("active", tab === "triage");
+      document.getElementById("tab-compare").classList.toggle("active", tab === "compare");
+    }
+
+    async function refreshAll() {
+      await loadHealth();
+      await loadCases();
+      await loadProvenance();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
